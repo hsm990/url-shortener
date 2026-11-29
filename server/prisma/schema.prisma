@@ -5,9 +5,51 @@
 
 generator client {
   provider = "prisma-client"
-  output   = "../generated/prisma"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+enum device_type {
+  DESKTOP
+  MOBILE
+  TABLET
+  BOT
+  OTHER
+}
+
+model Link {
+  id                String    @id @default(uuid())
+  code              String    @unique @db.VarChar(32)
+  long_url          String
+  is_custom_alias   Boolean   @default(false)
+  is_active         Boolean   @default(true)
+  expires_at        DateTime? @db.Timestamptz()
+  click_count       Int       @default(0)
+  last_clicked_at   DateTime? @db.Timestamptz()
+  manage_token_hash String    @db.VarChar(64)
+  owner_id          Int?
+  created_at        DateTime  @default(now()) @db.Timestamptz()
+  updated_at        DateTime  @updatedAt @db.Timestamptz()
+  click             Click[]
+
+  @@index([owner_id])
+}
+
+model Click {
+  id              String      @id @default(uuid())
+  link_id         String
+  links           Link        @relation(fields: [link_id], references: [id], onDelete: Cascade)
+  clicked_at      DateTime    @default(now()) @db.Timestamptz()
+  country         String?     @db.Char(2)
+  device_type     device_type @default(OTHER)
+  browser         String?     @db.VarChar(50)
+  os              String?     @db.VarChar(50)
+  referrer_domain String?     @db.VarChar(255)
+  visitor_hash    String      @db.Char(64)
+  is_bot          Boolean     @default(false)
+
+  @@index([link_id, clicked_at])
 }
