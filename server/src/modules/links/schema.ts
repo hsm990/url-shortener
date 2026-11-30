@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const MAX_URL_LENGTH = 2048;
 
-const createLinkSchema = z.object({
+export const createLinkSchema = z.object({
   url: z
     .string()
     .trim()
