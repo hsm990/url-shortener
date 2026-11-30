@@ -2,7 +2,7 @@ import "dotenv/config";
 import prisma from "./config/prisma.js";
 import app from "./app.js";
 
-const port = 4000;
+const port = process.env.PORT;
 
 async function main() {
   await prisma.$connect();
