@@ -10,7 +10,7 @@ app.use(helmet());
 app.use(express.json());
 app.use(
   cors({
-    origin: "http://localhost:3000",
+    origin: process.env.NODE_ENV === "production" ? process.env.BASE_URL : "*",
     credentials: true,
   }),
 );
