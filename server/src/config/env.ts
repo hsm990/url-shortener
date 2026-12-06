@@ -9,6 +9,7 @@ const envSchema = z.object({
   BASE_URL: z.string().url(),
   CLIENT_ORIGIN: z.string().url(),
   CACHE_TTL_SECONDS: z.coerce.number().default(3600),
+  VISITOR_HASH_SECRET: z.string().min(32),
 });
 
 export const env = envSchema.parse(process.env);
