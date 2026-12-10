@@ -9,6 +9,7 @@ import {
 import { Footer, LinkIcon, Topbar } from '../components/layout'
 import { copyToClipboard } from '../lib/clipboard'
 import { formatDateTime } from '../lib/format'
+import { downloadStatsPdf } from '../lib/stats-pdf'
 import { statsPath } from '../lib/stats-token'
 import { normalizeUrl } from '../lib/url'
 
@@ -28,6 +29,7 @@ function Home() {
   const [alias, setAlias] = useState('')
   const [expiresAt, setExpiresAt] = useState('')
   const [showOptions, setShowOptions] = useState(false)
+  const [downloadPdf, setDownloadPdf] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<CreatedLink | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -94,7 +96,12 @@ function Home() {
     setShowQr(false)
 
     try {
-      setResult(await createLink(payload))
+      const created = await createLink(payload)
+      setResult(created)
+
+      if (downloadPdf) {
+        void downloadStatsPdf(created)
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Could not shorten that link.',
@@ -178,7 +185,7 @@ function Home() {
               aria-expanded={showOptions}
               aria-controls="shorten-options"
             >
-              Custom alias &amp; expiry
+              Custom alias, expiry &amp; PDF
               <span
                 className={`chevron${showOptions ? ' chevron--open' : ''}`}
                 aria-hidden="true"
@@ -222,6 +229,22 @@ function Home() {
                   />
                   <span className="option-hint">
                     Leave empty for a link that never expires.
+                  </span>
+                </label>
+
+                <label className="option-checkbox" htmlFor="pdf-input">
+                  <input
+                    id="pdf-input"
+                    type="checkbox"
+                    checked={downloadPdf}
+                    onChange={(event) => setDownloadPdf(event.target.checked)}
+                  />
+                  <span>
+                    Download a PDF with the link &amp; token
+                    <span className="option-hint">
+                      Keep it to view analytics later — the token is shown only
+                      once.
+                    </span>
                   </span>
                 </label>
               </div>
@@ -288,6 +311,13 @@ function Home() {
                 >
                   {copied === 'token' ? 'Token copied' : 'Copy token'}
                 </button>
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => void downloadStatsPdf(result)}
+                >
+                  Download PDF
+                </button>
               </div>
 
               {result.expiresAt && (
@@ -310,8 +340,8 @@ function Home() {
               )}
 
               <p className="token-note">
-                Save the analytics link or token now — the management token is
-                shown only once and cannot be recovered.
+                Save the analytics link or token now — or download the PDF — the
+                management token is shown only once and cannot be recovered.
               </p>
             </section>
           )}
