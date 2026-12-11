@@ -7,6 +7,7 @@ export default function errorMiddleware(
   res: Response,
   _next: NextFunction,
 ) {
+  console.error(err);
   if (err instanceof appError) {
     return res
       .status(err.statusCode)

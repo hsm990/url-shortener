@@ -1,9 +1,15 @@
+// modules/clicks/service.ts
 import { createHmac } from "node:crypto";
 import { isbot } from "isbot";
 import { UAParser } from "ua-parser-js";
 import geoip from "geoip-lite";
 import { env } from "../../config/env.js";
-import { clicksRepository, type DeviceType } from "./repository.js";
+import { clicksBuffer } from "./buffer.js";
+import {
+  clicksRepository,
+  type BufferedClick,
+  type DeviceType,
+} from "./repository.js";
 
 type RecordInput = {
   linkId: string;
@@ -55,7 +61,7 @@ export const clicksService = {
       const ua = new UAParser(userAgent).getResult();
       const bot = hasUa && isbot(userAgent);
 
-      await clicksRepository.record({
+      const event: BufferedClick = {
         linkId: input.linkId,
         country: geoip.lookup(ip)?.country ?? null,
         deviceType: deviceTypeFrom(ua.device.type, bot, hasUa),
@@ -64,7 +70,15 @@ export const clicksService = {
         referrerDomain: referrerDomain(input.referer),
         visitorHash: visitorHash(ip, userAgent),
         isBot: bot,
-      });
+        clickedAt: new Date().toISOString(),
+      };
+
+      try {
+        await clicksBuffer.enqueue(event);
+      } catch (error) {
+        console.error("Click buffer unavailable, writing directly", error);
+        await clicksRepository.record(event);
+      }
     } catch (error) {
       console.error("Failed to record click", error);
     }
