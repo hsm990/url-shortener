@@ -2,15 +2,40 @@ import "dotenv/config";
 import prisma from "./config/prisma.js";
 import { redis } from "./config/redis.js";
 import { env } from "./config/env.js";
-import app from "./app.js";
 import {
   startClickFlusher,
   stopClickFlusher,
 } from "./modules/clicks/worker.js";
 
+const REDIS_READY_TIMEOUT_MS = 5000;
+
+function waitForRedisReady(): Promise<void> {
+  if (redis.status === "ready") return Promise.resolve();
+
+  return new Promise((resolve) => {
+    let timer: NodeJS.Timeout;
+    const onReady = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    timer = setTimeout(() => {
+      redis.off("ready", onReady);
+      console.warn(
+        `Redis not ready after ${REDIS_READY_TIMEOUT_MS}ms, starting without rate limiting`,
+      );
+      resolve();
+    }, REDIS_READY_TIMEOUT_MS);
+    timer.unref();
+    redis.once("ready", onReady);
+  });
+}
+
 async function main() {
   await prisma.$connect();
   console.log("Connected to database");
+
+  await waitForRedisReady();
+  const { default: app } = await import("./app.js");
 
   const server = app.listen(env.PORT, () => {
     console.log("Listening on port", env.PORT);
